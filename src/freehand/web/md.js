@@ -658,10 +658,12 @@ function mathHtml(source, display, block = false) {
 const INLINE_MATH = new RegExp([
   /(?<!\\)\\\(([\s\S]+?)\\\)/.source, /(?<!\\)\\\[([\s\S]+?)\\\]/.source,
   /(?<!\\)\$\$([\s\S]+?)(?<!\\)\$\$/.source,
-  /(?<![\\$\w])\$(?=\S)((?:\\\$|[^$\n])+?)(?<=\S)(?<!\\)\$(?![\w$({])/.source,
+  /(?<![\\$\w])\$(?=\S)((?:\\\$|[^$\n])+?)(?<=\S)(?<!\\)\$(?![\w$(]|[)\],!' ](?=[\s.,;:!?)\]}]|$))/.source,
 ].join("|"), "g");
-const looksLikeMath = (s) => /[\\^_=+<>{}|]|^[A-Za-z]{1,2}('*)$|^[A-Za-z]\w?\s*[-*/]\s*\w|\d/.test(s)
-  && !/^\d+([.,]\d+)?$/.test(s.trim()) || /^[A-Za-z]$/.test(s);
+// Grouping punctuation, a bare sign or factorial, a comma list or a digit after a letter are math; bare numbers,
+// prices and shell variables are not. Dollars hugging spaces ("$ x $") stay prose, as do spaced price pairs.
+const mathyToken = /[\\^_=+<>{}|]|^[A-Za-z]{1,2}('*)$|^[A-Za-z]\w?\s*[-*/]\s*\w|[()[\],!'-]|(?<![A-Za-z])\d/;
+const looksLikeMath = (s) => mathyToken.test(s) && !/^\d+([.,]\d+)?$/.test(s.trim()) || /^[A-Za-z]$/.test(s);
 
 // ---- Markdown -------------------------------------------------------------------------------------------------------
 // Match escaped text without swallowing HTML entities used as quotes or angle brackets, or held inline markup.

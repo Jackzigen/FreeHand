@@ -160,3 +160,43 @@ def test_math_style_is_scoped_to_its_group():
     out = markdown(r"$\sum_i^n + {\displaystyle\sum_i^n} + \sum_i^n$")
     assert out.count("<msubsup>") == 2
     assert out.count("<munderover>") == 1
+
+
+# Reported in issue #376: ordinary one-group formulas were rejected by the heuristic and stayed as written.
+@pytest.mark.parametrize("source, wanted", [
+    ("$f(x)$", '<mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo>'),
+    ("$O(n)$", '<mi>O</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo>'),
+    ("$f'(x)$", '<msup><mi>f</mi><mo>′</mo></msup>'),
+    ("$(a, b)$", '<mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mi>b</mi>'),
+    ("$[a, b]$", '<mo stretchy="false">[</mo><mi>a</mi><mo>,</mo><mi>b</mi>'),
+    ("$-x$", '<mo>−</mo><mi>x</mi>'),
+    ("$x!$", '<mi>x</mi><mo>!</mo>'),
+    ("$(a-b)/c$", '<mo>/</mo><mi>c</mi>'),
+    ("$x, y, z$", '<mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi>'),
+])
+def test_reported_single_group_formulas_render_as_math(source, wanted):
+    out = markdown(source)
+    assert wanted in out
+    assert "m-src" not in out
+
+
+# Dollars hugging spaces stay prose (the Pandoc/MathJax convention, and the price-pair hole "$ 5 and $ 10"), and
+# "$(" is shell command substitution — both deliberately unchanged by this fix, pinned here as boundaries.
+@pytest.mark.parametrize("source", [
+    "$ x + 1 $",
+    "$ 5 and $ 10",
+    "the $f$(x) map",
+])
+def test_spaced_dollar_pairs_and_command_substitution_stay_as_written(source):
+    out = markdown(source)
+    assert "<math" not in out
+    assert "m-src" not in out
+    assert "$" in out
+
+
+@pytest.mark.parametrize("source", ["(costs $5) and (was $10)", "a $5 bill, not $10"])
+def test_currency_pairs_with_grouping_stay_as_written(source):
+    out = markdown(source)
+    assert "<math" not in out
+    assert "m-src" not in out
+    assert "$" in out
